@@ -1,6 +1,7 @@
 import pygame
 from circleshape import CircleShape
-from constants import LINE_WIDTH, PLAYER_RADIUS, PLAYER_SPEED, PLAYER_TURN_SPEED
+from constants import LINE_WIDTH, PLAYER_COOLDOWN_SECONDS, PLAYER_RADIUS, PLAYER_SHOOT_SPEED, PLAYER_SPEED, PLAYER_TURN_SPEED, SHOT_RADIUS
+from shot import Shot
 
 # How works the update position cycle:
 # The main loop calls player.update(dt) every frame, which checks for key presses 
@@ -15,6 +16,7 @@ class Player(CircleShape):
     def __init__(self, x, y):
         super().__init__(x, y, PLAYER_RADIUS)
         self.rotation = 0
+        self.cooldown = 0
     
     def triangle(self):
         forward = pygame.Vector2(0, 1).rotate(self.rotation)
@@ -40,6 +42,16 @@ class Player(CircleShape):
         # now we update the position adding vectors
         self.position += unit_vector_with_speed
     
+    def shoot(self):
+        # This makes the unit vector point in the direction the player is facing.
+        unit_vector = pygame.Vector2(0, 1).rotate(self.rotation)
+        # This scales the unit vector by the player's shoot speed to get the velocity vector.
+        # A greater vector (high speed) will change the position more than a smaller vector (low speed).
+        # This is point product of the unit vector and the shoot speed scalar.
+        unit_vector_with_speed = unit_vector * PLAYER_SHOOT_SPEED
+        shot = Shot(self.position.x, self.position.y, SHOT_RADIUS)
+        shot.velocity = unit_vector_with_speed
+    
     def update(self, dt):
         keys = pygame.key.get_pressed()
         if keys[pygame.K_a]:
@@ -50,3 +62,8 @@ class Player(CircleShape):
             self.move(dt)
         if keys[pygame.K_s]:
             self.move(-dt)
+        if keys[pygame.K_SPACE]:
+            if self.cooldown <= 0:
+                self.shoot()
+                self.cooldown = PLAYER_COOLDOWN_SECONDS    
+        self.cooldown -= dt
